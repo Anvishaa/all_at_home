@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import Login from './Login';
 import Signup from './Signup';
+import AdminPanel from './AdminPanel';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -65,6 +66,7 @@ export default function App() {
       <h1>Allathome</h1>
       <p>Hi, {user.name} ({user.role})</p>
       <button onClick={handleLogout}>Log out</button>
+      {user.role === 'admin' && <AdminPanel />}
     </div>
   );
 }
