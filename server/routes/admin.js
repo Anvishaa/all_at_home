@@ -101,4 +101,33 @@ router.patch('/professionals/:buildingId/:professionalId', async (req, res) => {
   }
 });
 
+// bookings
+router.get('/bookings', async (req, res) => {
+  try {
+    const result = await pool.query(
+        `SELECT a.id,
+              to_char(a.scheduled_date, 'YYYY-MM-DD') AS date,
+              to_char(a.start_time, 'HH24:MI') AS start,
+              to_char(a.end_time, 'HH24:MI') AS "end",
+              a.status,
+              pu.name AS professional_name, p.profession,
+              ru.name AS resident_name, r.wing, r.flat, b.name AS building
+       FROM appointments a
+       JOIN residents r ON r.user_id = a.resident_id
+       JOIN users ru ON ru.id = a.resident_id
+       JOIN buildings b ON b.id = r.building_id
+       JOIN professionals p ON p.user_id = a.professional_id
+       JOIN users pu ON pu.id = a.professional_id
+       WHERE r.building_id = ANY($1)
+         AND a.scheduled_date >= CURRENT_DATE
+         AND a.status IN ('requested', 'confirmed')
+       ORDER BY a.scheduled_date, a.start_time`,
+      [req.adminBuildingIds]);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'something went wrong' });
+  }
+  });
+
 module.exports = router;

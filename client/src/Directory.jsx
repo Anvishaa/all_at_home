@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import MyBookings from './MyBookings';
+import Reviews from './Reviews';
 
 const SLOTS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
 
@@ -46,14 +47,16 @@ function BookForm({ professionalId, onDone }) {
 export default function Directory() {
   const [pros, setPros] = useState([]);
   const [error, setError] = useState('');
-  const [openId, setOpenId] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [bookingId, setBookingId] = useState(null);
+  const [reviewsId, setReviewsId] = useState(null);
+  const [bookingsKey, setBookingsKey] = useState(0);
+  const [directoryKey, setDirectoryKey] = useState(0);
 
   useEffect(() => {
     api('/directory/professionals')
       .then(setPros)
       .catch((e) => setError(e.message));
-  }, []);
+  }, [directoryKey]);
 
   return (
     <div>
@@ -65,23 +68,32 @@ export default function Directory() {
           <li key={p.id}>
             {p.name} · {p.profession} · {p.phone || 'no phone'} ·{' '}
             {p.avg_rating ? `${p.avg_rating}★ (${p.review_count})` : 'no reviews yet'}{' '}
-            <button onClick={() => setOpenId(openId === p.id ? null : p.id)}>
-              {openId === p.id ? 'Close' : 'Book'}
+            <button onClick={() => setBookingId(bookingId === p.id ? null : p.id)}>
+              {bookingId === p.id ? 'Close booking' : 'Book'}
             </button>
-            {openId === p.id && (
+            <button onClick={() => setReviewsId(reviewsId === p.id ? null : p.id)}>
+              {reviewsId === p.id ? 'Hide reviews' : 'Reviews'}
+            </button>
+            {bookingId === p.id && (
               <BookForm
                 professionalId={p.id}
                 onDone={() => {
-                  setOpenId(null);
-                  setRefreshKey((k) => k + 1);
+                  setBookingId(null);
+                  setBookingsKey((k) => k + 1);
                 }}
+              />
+            )}
+            {reviewsId === p.id && (
+              <Reviews
+                professionalId={p.id}
+                onChanged={() => setDirectoryKey((k) => k + 1)}
               />
             )}
           </li>
         ))}
       </ul>
 
-      <MyBookings role="resident" refreshKey={refreshKey} />
+      <MyBookings role="resident" refreshKey={bookingsKey} />
     </div>
   );
 }
