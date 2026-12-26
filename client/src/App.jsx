@@ -5,6 +5,7 @@ import Signup from './Signup';
 import AdminPanel from './AdminPanel';
 import ProfessionalPanel from './ProfessionalPanel';
 import Directory from './Directory';
+import MyBookings from './MyBookings';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -69,7 +70,12 @@ export default function App() {
       <p>Hi, {user.name} ({user.role})</p>
       <button onClick={handleLogout}>Log out</button>
       {user.role === 'admin' && <AdminPanel />}
-      {user.role === 'professional' && <ProfessionalPanel />}
+      {user.role === 'professional' && (
+        <>
+          <ProfessionalPanel />
+          <MyBookings role="professional" />
+        </>
+      )}
       {user.role === 'resident' && <Directory />}
     </div>
   );

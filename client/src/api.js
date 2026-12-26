@@ -6,7 +6,12 @@ export async function api(path, options = {}) {
     headers: { 'Content-Type': 'application/json' },
     ...options,
   });
-  const data = await res.json();
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`${path} replied ${res.status} with a non-JSON page. Is the route mounted?`);
+  }
   if (!res.ok) throw new Error(data.error || 'Request failed');
   return data;
 }

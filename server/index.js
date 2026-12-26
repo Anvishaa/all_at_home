@@ -11,6 +11,7 @@ const adminRoutes = require('./routes/admin');
 const buildingsRoutes = require('./routes/buildings');
 const professionalRoutes = require('./routes/professional');
 const directoryRoutes = require('./routes/directory');
+const bookingRoutes = require('./routes/bookings');
 
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 
@@ -31,7 +32,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/buildings', buildingsRoutes);
 app.use('/api/professional', professionalRoutes);
 app.use('/api/directory', directoryRoutes);
-
+app.use('/api/bookings', bookingRoutes);
 app.listen(process.env.PORT, () => {
   console.log(`Server running on port ${process.env.PORT}`);
 });
