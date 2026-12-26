@@ -7,9 +7,15 @@ const app = express();
 
 const cookieParser = require('cookie-parser');
 const authRoutes = require('./routes/auth');
+const adminRoutes = require('./routes/admin');
+const buildingsRoutes = require('./routes/buildings');
 
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 
+app.use((req, res, next) => {
+  console.log(req.method, req.originalUrl);
+  next();
+});
 app.use(express.json());
 
 app.get('/api/health', async (req, res) => {
@@ -26,3 +32,5 @@ app.listen(process.env.PORT, () => {
 // app.use(express.json());
 app.use(cookieParser());
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/buildings', buildingsRoutes);
