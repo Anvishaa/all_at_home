@@ -3,6 +3,7 @@ import { api } from './api';
 import Login from './Login';
 import Signup from './Signup';
 import AdminPanel from './AdminPanel';
+import ProfessionalPanel from './ProfessionalPanel';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -67,6 +68,7 @@ export default function App() {
       <p>Hi, {user.name} ({user.role})</p>
       <button onClick={handleLogout}>Log out</button>
       {user.role === 'admin' && <AdminPanel />}
+      {user.role === 'professional' && <ProfessionalPanel />}
     </div>
   );
 }
