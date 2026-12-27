@@ -1,59 +1,29 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const pool = require('../db');
-const jwt = require('jsonwebtoken');
+const requireAuth = require('../middleware/requireAuth');
+const { setAuthCookie, clearAuthCookie } = require('../utils/authCookie');
 
 const router = express.Router();
 
-const requireAuth = require('../middleware/requireAuth');
+// A wrong email should take as long to reject as a wrong password,
+// otherwise the response time reveals which emails are registered.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
-// console.log('requireAuth is:', typeof requireAuth);
+// Turns anything the client sent into a trimmed string ('' if it was not text).
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
-router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
-
-  if (!email || !password) {
-    return res.status(400).json({ error: 'email and password are required' });
-  }
-
-  try {
-    const result = await pool.query(
-      'SELECT id, name, email, role, password_hash FROM users WHERE email = $1',
-      [email.toLowerCase()]
-    );
-    const user = result.rows[0];
-    const ok = user && (await bcrypt.compare(password, user.password_hash));
-
-    if (!ok) {
-      return res.status(401).json({ error: 'invalid email or password' });
-    }
-
-    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
-
-    res.cookie('token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    res.json({ id: user.id, name: user.name, email: user.email, role: user.role });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'something went wrong' });
-  }
-});
-
-router.post('/logout', (req, res) => {
-  res.clearCookie('token');
-  res.json({ ok: true });
-});
-
-
-// signup route ---
 router.post('/signup', async (req, res) => {
-  const { name, email, phone, password, role } = req.body;
-  const { buildingId, flat, wing, residencyType, profession } = req.body;
+  const name = text(req.body.name);
+  const email = text(req.body.email).toLowerCase();
+  const phone = text(req.body.phone);
+  const role = text(req.body.role);
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const flat = text(req.body.flat);
+  const wing = text(req.body.wing);
+  const residencyType = text(req.body.residencyType);
+  const profession = text(req.body.profession);
+  const buildingId = parseInt(req.body.buildingId, 10);
 
   if (!name || !email || !password || !role) {
     return res.status(400).json({ error: 'name, email, password and role are required' });
@@ -61,14 +31,34 @@ router.post('/signup', async (req, res) => {
   if (!['resident', 'professional'].includes(role)) {
     return res.status(400).json({ error: 'role must be resident or professional' });
   }
-  if (password.length < 8) {
-    return res.status(400).json({ error: 'password must be at least 8 characters' });
+  if (name.length > 100) {
+    return res.status(400).json({ error: 'name is too long' });
   }
-  if (role === 'resident' && (!buildingId || !flat || !residencyType)) {
-    return res.status(400).json({ error: 'building, flat and owner/tenant are required for residents' });
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'enter a valid email address' });
   }
-  if (role === 'professional' && !profession) {
-    return res.status(400).json({ error: 'profession is required for professionals' });
+  if (phone && !/^[0-9+\-\s]{7,15}$/.test(phone)) {
+    return res.status(400).json({ error: 'enter a valid phone number' });
+  }
+  // bcrypt only looks at the first 72 bytes, so longer passwords are refused
+  if (password.length < 8 || password.length > 72) {
+    return res.status(400).json({ error: 'password must be 8 to 72 characters' });
+  }
+  if (role === 'resident') {
+    if (Number.isNaN(buildingId) || !flat || !residencyType) {
+      return res.status(400).json({ error: 'building, flat and owner/tenant are required for residents' });
+    }
+    if (flat.length > 20 || wing.length > 20) {
+      return res.status(400).json({ error: 'wing or flat is too long' });
+    }
+  }
+  if (role === 'professional') {
+    if (!profession) {
+      return res.status(400).json({ error: 'profession is required for professionals' });
+    }
+    if (profession.length > 60) {
+      return res.status(400).json({ error: 'profession is too long' });
+    }
   }
 
   const client = await pool.connect();
@@ -80,7 +70,7 @@ router.post('/signup', async (req, res) => {
       `INSERT INTO users (name, email, phone, password_hash, role)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, name, email, role`,
-      [name, email.toLowerCase(), phone || null, passwordHash, role]
+      [name, email, phone || null, passwordHash, role]
     );
     const user = userResult.rows[0];
 
@@ -117,15 +107,48 @@ router.post('/signup', async (req, res) => {
   }
 });
 
+router.post('/login', async (req, res) => {
+  const email = text(req.body.email).toLowerCase();
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+
+  if (!email || !password) {
+    return res.status(400).json({ error: 'email and password are required' });
+  }
+
+  try {
+    const result = await pool.query(
+      'SELECT id, name, email, password_hash FROM users WHERE email = $1',
+      [email]
+    );
+    const user = result.rows[0];
+    const ok = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
+
+    if (!user || !ok) {
+      return res.status(401).json({ error: 'invalid email or password' });
+    }
+
+    setAuthCookie(res, user.id);
+    res.json({ id: user.id, name: user.name, email: user.email });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'something went wrong' });
+  }
+});
+
+router.post('/logout', (req, res) => {
+  clearAuthCookie(res);
+  res.json({ ok: true });
+});
+
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-  `SELECT u.id, u.name, u.email, u.role, r.status AS "residentStatus"
-   FROM users u
-   LEFT JOIN residents r ON r.user_id = u.id
-   WHERE u.id = $1`,
-  [req.userId]
-);
+      `SELECT u.id, u.name, u.email, u.role, r.status AS "residentStatus"
+       FROM users u
+       LEFT JOIN residents r ON r.user_id = u.id
+       WHERE u.id = $1`,
+      [req.userId]
+    );
     if (!result.rows[0]) {
       return res.status(401).json({ error: 'user not found' });
     }
