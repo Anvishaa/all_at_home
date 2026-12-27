@@ -1,17 +1,29 @@
 import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from './api';
 
-export default function Signup({ onSignedUp }) {
+export default function Signup() {
+  const navigate = useNavigate();
   const [role, setRole] = useState('resident');
   const [buildings, setBuildings] = useState([]);
   const [form, setForm] = useState({
-    name: '', email: '', phone: '', password: '',
-    buildingId: '', wing: '', flat: '', residencyType: 'owner', profession: '',
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    buildingId: '',
+    wing: '',
+    flat: '',
+    residencyType: 'owner',
+    profession: '',
   });
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api('/buildings').then(setBuildings).catch((err) => setError(err.message));
+    api('/buildings')
+      .then(setBuildings)
+      .catch((err) => setError(err.message));
   }, []);
 
   function update(e) {
@@ -21,53 +33,101 @@ export default function Signup({ onSignedUp }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    setBusy(true);
     try {
       await api('/auth/signup', {
         method: 'POST',
         body: JSON.stringify({ ...form, role }),
       });
-      onSignedUp();
+      navigate('/login', { state: { notice: 'Account created. Log in to continue.' } });
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Sign up</h2>
-      <select value={role} onChange={(e) => setRole(e.target.value)}>
-        <option value="resident">Resident</option>
-        <option value="professional">Professional</option>
-      </select>
+    <form className="card narrow form" onSubmit={handleSubmit}>
+      <h2>Create an account</h2>
 
-      <input name="name" placeholder="Name" value={form.name} onChange={update} />
-      <input name="email" type="email" placeholder="Email" value={form.email} onChange={update} />
-      <input name="phone" placeholder="Phone" value={form.phone} onChange={update} />
-      <input name="password" type="password" placeholder="Password (min 8)" value={form.password} onChange={update} />
+      <label>
+        I am a
+        <select value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="resident">Resident</option>
+          <option value="professional">Professional</option>
+        </select>
+      </label>
+
+      <label>
+        Name
+        <input name="name" value={form.name} onChange={update} required />
+      </label>
+      <label>
+        Email
+        <input name="email" type="email" value={form.email} onChange={update} required />
+      </label>
+      <label>
+        Phone
+        <input name="phone" value={form.phone} onChange={update} />
+      </label>
+      <label>
+        Password (min 8 characters)
+        <input
+          name="password"
+          type="password"
+          value={form.password}
+          onChange={update}
+          minLength={8}
+          required
+        />
+      </label>
 
       {role === 'resident' && (
         <>
-          <select name="buildingId" value={form.buildingId} onChange={update}>
-            <option value="">Select building</option>
-            {buildings.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-          <input name="wing" placeholder="Wing" value={form.wing} onChange={update} />
-          <input name="flat" placeholder="Flat" value={form.flat} onChange={update} />
-          <select name="residencyType" value={form.residencyType} onChange={update}>
-            <option value="owner">Owner</option>
-            <option value="tenant">Tenant</option>
-          </select>
+          <label>
+            Building
+            <select name="buildingId" value={form.buildingId} onChange={update} required>
+              <option value="">Select building</option>
+              {buildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Wing
+            <input name="wing" value={form.wing} onChange={update} />
+          </label>
+          <label>
+            Flat
+            <input name="flat" value={form.flat} onChange={update} required />
+          </label>
+          <label>
+            I am an
+            <select name="residencyType" value={form.residencyType} onChange={update}>
+              <option value="owner">Owner</option>
+              <option value="tenant">Tenant</option>
+            </select>
+          </label>
         </>
       )}
 
       {role === 'professional' && (
-        <input name="profession" placeholder="Profession (e.g. plumber)" value={form.profession} onChange={update} />
+        <label>
+          Profession (e.g. plumber)
+          <input name="profession" value={form.profession} onChange={update} required />
+        </label>
       )}
 
-      <button type="submit">Sign up</button>
-      {error && <p>{error}</p>}
+      {error && <p className="error">{error}</p>}
+      <button className="btn" type="submit" disabled={busy}>
+        {busy ? 'Creating...' : 'Sign up'}
+      </button>
+      <p className="muted">
+        Already have an account? <Link to="/login">Log in</Link>
+      </p>
     </form>
   );
 }

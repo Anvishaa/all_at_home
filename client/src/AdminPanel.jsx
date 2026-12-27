@@ -42,32 +42,65 @@ export default function AdminPanel() {
   }
 
   return (
-    <div>
-      {error && <p>{error}</p>}
+    <>
+      {error && <p className="error">{error}</p>}
 
-      <h2>Pending residents</h2>
-      {pending.length === 0 && <p>No pending requests.</p>}
-      <ul>
-        {pending.map((r) => (
-          <li key={r.id}>
-            {r.name} · {r.wing ? `${r.wing}-` : ''}{r.flat} · {r.residency_type} · {r.phone || 'no phone'}{' '}
-            <button onClick={() => decide(r.id, 'approved')}>Approve</button>
-            <button onClick={() => decide(r.id, 'rejected')}>Reject</button>
-          </li>
-        ))}
-      </ul>
+      <section className="card">
+        <h2>Pending residents</h2>
+        {pending.length === 0 && <p className="muted">No pending requests.</p>}
+        <ul className="list">
+          {pending.map((r) => (
+            <li key={r.id} className="item">
+              <div className="item-main">
+                <strong>{r.name}</strong>
+                <span>
+                  {r.wing ? `${r.wing}-` : ''}
+                  {r.flat} · {r.residency_type} · {r.phone || 'no phone'}
+                </span>
+              </div>
+              <div className="item-actions">
+                <button className="btn small" onClick={() => decide(r.id, 'approved')}>
+                  Approve
+                </button>
+                <button className="btn small danger" onClick={() => decide(r.id, 'rejected')}>
+                  Reject
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <h2>Pending professionals</h2>
-      {pendingPros.length === 0 && <p>No pending requests.</p>}
-      <ul>
-        {pendingPros.map((p) => (
-          <li key={`${p.building_id}-${p.id}`}>
-            {p.name} · {p.profession} · {p.phone || 'no phone'}{' '}
-            <button onClick={() => decidePro(p.building_id, p.id, 'approved')}>Approve</button>
-            <button onClick={() => decidePro(p.building_id, p.id, 'rejected')}>Reject</button>
-          </li>
-        ))}
-      </ul>
-    </div>
+      <section className="card">
+        <h2>Pending professionals</h2>
+        {pendingPros.length === 0 && <p className="muted">No pending requests.</p>}
+        <ul className="list">
+          {pendingPros.map((p) => (
+            <li key={`${p.building_id}-${p.id}`} className="item">
+              <div className="item-main">
+                <strong>{p.name}</strong>
+                <span>
+                  {p.profession} · {p.phone || 'no phone'}
+                </span>
+              </div>
+              <div className="item-actions">
+                <button
+                  className="btn small"
+                  onClick={() => decidePro(p.building_id, p.id, 'approved')}
+                >
+                  Approve
+                </button>
+                <button
+                  className="btn small danger"
+                  onClick={() => decidePro(p.building_id, p.id, 'rejected')}
+                >
+                  Reject
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

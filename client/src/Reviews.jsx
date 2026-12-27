@@ -30,23 +30,32 @@ export default function Reviews({ professionalId, onChanged }) {
   }
 
   return (
-    <div>
-      {error && <p>{error}</p>}
-      {data.reviews.length === 0 && <p>No reviews yet.</p>}
-      <ul>
+    <div className="reviews">
+      {error && <p className="error">{error}</p>}
+      {data.reviews.length === 0 && <p className="muted">No reviews yet.</p>}
+      <ul className="list">
         {data.reviews.map((r) => (
-          <li key={r.id}>
-            {r.rating}★ · {r.comment || 'no comment'} · {r.date}
-            {r.mine ? ' (your review)' : ''}
+          <li key={r.id} className="item">
+            <div className="item-main">
+              <span>
+                <span className="stars">{r.rating}★</span> {r.comment || 'no comment'}
+              </span>
+              <span className="muted">
+                {r.date}
+                {r.mine ? ' · your review' : ''}
+              </span>
+            </div>
           </li>
         ))}
       </ul>
 
       {data.canReview ? (
-        <form onSubmit={submit}>
+        <form className="inline-form" onSubmit={submit}>
           <select value={rating} onChange={(e) => setRating(e.target.value)}>
             {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>{n} stars</option>
+              <option key={n} value={n}>
+                {n} stars
+              </option>
             ))}
           </select>
           <input
@@ -54,10 +63,12 @@ export default function Reviews({ professionalId, onChanged }) {
             value={comment}
             onChange={(e) => setComment(e.target.value)}
           />
-          <button type="submit">Submit review</button>
+          <button className="btn small" type="submit">
+            Submit review
+          </button>
         </form>
       ) : (
-        <p>You can review after a completed visit.</p>
+        <p className="muted">You can review after a completed visit.</p>
       )}
     </div>
   );
