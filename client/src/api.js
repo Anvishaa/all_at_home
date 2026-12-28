@@ -1,4 +1,4 @@
-const API = 'http://localhost:3000/api';
+const API = '/api';
 
 export async function api(path, options = {}) {
   const res = await fetch(API + path, {
