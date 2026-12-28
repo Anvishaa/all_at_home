@@ -3,7 +3,7 @@ const bcrypt = require('bcrypt');
 const pool = require('./db');
 
 async function main() {
-  const hash = await bcrypt.hash('adminpass123', 10);
+  const hash = await bcrypt.hash('nahibatana', 10);
   const user = await pool.query(
     `INSERT INTO users (name, email, password_hash, role)
      VALUES ($1, $2, $3, 'admin') RETURNING id`,
